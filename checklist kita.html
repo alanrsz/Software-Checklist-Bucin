@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Checklist Kita">
+<meta name="theme-color" content="#0e0b14">
+<title>Checklist Kita</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* Core palette */
+    --bg:            #0e0b14;
+    --surface:       #16111f;
+    --surface-raised: #1c1628;
+    --border:        rgba(255,255,255,0.06);
+    --border-mid:    rgba(255,255,255,0.10);
+
+    /* Text */
+    --text:          #e8e0f0;
+    --text-dim:      rgba(232,224,240,0.55);
+    --text-faint:    rgba(232,224,240,0.28);
+
+    /* Aulia identity — deep rose/crimson */
+    --a-accent:      #b04060;
+    --a-accent-glow: rgba(176,64,96,0.18);
+    --a-accent-soft: rgba(176,64,96,0.10);
+    --a-text:        #e07a98;
+    --a-border:      rgba(176,64,96,0.28);
+
+    /* Alan identity — violet/indigo */
+    --al-accent:     #7c55c8;
+    --al-accent-glow: rgba(124,85,200,0.18);
+    --al-accent-soft: rgba(124,85,200,0.10);
+    --al-text:       #a98de8;
+    --al-border:     rgba(124,85,200,0.28);
+
+    --radius:        14px;
+    --radius-sm:     8px;
+    --font-serif:    'DM Serif Display', Georgia, serif;
+    --font-sans:     'DM Sans', system-ui, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html { background: var(--bg); }
+  body {
+    font-family: var(--font-sans);
+    color: var(--text);
+    background: var(--bg);
+    max-width: 480px;
+    margin: 0 auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  .app { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+
+  /* ── Header ─────────────────────────────────── */
+  .header {
+    padding: 56px 24px 22px;
+    background: var(--bg);
+    position: sticky; top: 0; z-index: 10;
+  }
+  /* subtle blur edge */
+  .header::after {
+    content: '';
+    position: absolute; bottom: -20px; left: 0; right: 0; height: 20px;
+    background: linear-gradient(to bottom, var(--bg), transparent);
+    pointer-events: none;
+  }
+
+  .header-row { display: flex; align-items: flex-start; justify-content: space-between; }
+
+  .header-left {}
+  .greeting {
+    font-size: 10px; font-weight: 400;
+    letter-spacing: .12em; text-transform: uppercase;
+    color: var(--text-faint);
+    margin-bottom: 5px;
+  }
+  .name {
+    font-family: var(--font-serif);
+    font-size: 30px; line-height: 1.05;
+    color: var(--text);
+    transition: color .3s;
+  }
+  .date-str {
+    font-size: 11px; font-weight: 300;
+    color: var(--text-faint);
+    margin-top: 5px;
+    letter-spacing: .02em;
+  }
+
+  /* Avatar switcher */
+  .switcher { display: flex; gap: 7px; padding-top: 2px; }
+  .av {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-sans);
+    font-size: 11px; font-weight: 500;
+    letter-spacing: .03em;
+    cursor: pointer;
+    border: 1.5px solid var(--border-mid);
+    background: var(--surface);
+    color: var(--text-dim);
+    transition: border-color .25s, color .25s, background .25s, box-shadow .25s;
+    user-select: none;
+  }
+  .av-a.on {
+    border-color: var(--a-accent);
+    color: var(--a-text);
+    background: var(--a-accent-soft);
+    box-shadow: 0 0 0 3px var(--a-accent-glow);
+  }
+  .av-al.on {
+    border-color: var(--al-accent);
+    color: var(--al-text);
+    background: var(--al-accent-soft);
+    box-shadow: 0 0 0 3px var(--al-accent-glow);
+  }
+  .av:hover:not(.on) { border-color: var(--border-mid); background: var(--surface-raised); }
+
+  /* ── Divider ─────────────────────────────────── */
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 0 24px 28px;
+  }
+
+  /* ── Page ────────────────────────────────────── */
+  .page { display: none; flex: 1; padding: 0 24px 56px; }
+  .page.active { display: block; animation: fadeUp .3s cubic-bezier(.4,0,.2,1); }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── Spotlight card ──────────────────────────── */
+  .spotlight {
+    border-radius: var(--radius);
+    padding: 18px 20px 16px;
+    margin-bottom: 32px;
+    border: 1px solid;
+    position: relative;
+    overflow: hidden;
+  }
+  /* grain texture overlay */
+  .spotlight::before {
+    content: '';
+    position: absolute; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none; opacity: .5;
+  }
+
+  .spot-aulia {
+    background: linear-gradient(135deg, #1f0f18 0%, #1a0c1a 100%);
+    border-color: var(--a-border);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.04), 0 4px 24px rgba(176,64,96,0.08);
+  }
+  .spot-alan {
+    background: linear-gradient(135deg, #100f20 0%, #0e0c1e 100%);
+    border-color: var(--al-border);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.04), 0 4px 24px rgba(124,85,200,0.08);
+  }
+
+  .spot-label {
+    font-size: 9px; font-weight: 500;
+    letter-spacing: .14em; text-transform: uppercase;
+    margin-bottom: 10px;
+    position: relative;
+  }
+  .spot-aulia .spot-label { color: var(--a-text); opacity: .7; }
+  .spot-alan  .spot-label { color: var(--al-text); opacity: .7; }
+
+  .spot-text {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: 15px; line-height: 1.75;
+    position: relative;
+  }
+  .spot-aulia .spot-text { color: #d9abbf; }
+  .spot-alan  .spot-text { color: #c0aee6; }
+
+  textarea.spot-text {
+    width: 100%; background: transparent;
+    border: none; outline: none;
+    resize: none; overflow: hidden;
+    cursor: text;
+    caret-color: var(--al-text);
+  }
+  textarea.spot-text::placeholder { color: rgba(192,174,230,0.3); }
+
+  .spot-edit-hint {
+    font-size: 9px; font-weight: 400;
+    letter-spacing: .06em;
+    margin-top: 8px;
+    color: var(--al-text);
+    opacity: .4;
+    position: relative;
+  }
+
+  /* ── Section label ───────────────────────────── */
+  .sec-label {
+    font-size: 9px; font-weight: 500;
+    letter-spacing: .14em; text-transform: uppercase;
+    color: var(--text-faint);
+    margin-bottom: 4px;
+  }
+
+  /* ── Checklist ───────────────────────────────── */
+  .checklist { display: flex; flex-direction: column; }
+
+  .item {
+    display: flex; align-items: center; gap: 15px;
+    padding: 14px 0;
+    min-height: 44px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: opacity .25s;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .item:last-child { border-bottom: none; }
+  .item.done { opacity: .35; }
+
+  .item:active { opacity: .6; }
+
+  /* checkbox dot */
+  .dot {
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    border: 1.5px solid var(--border-mid);
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    transition: background .22s, border-color .22s, box-shadow .22s;
+    position: relative;
+  }
+  .item.done.a-item  .dot { background: var(--a-accent);  border-color: var(--a-accent);  box-shadow: 0 0 0 3px var(--a-accent-glow); }
+  .item.done.al-item .dot { background: var(--al-accent); border-color: var(--al-accent); box-shadow: 0 0 0 3px var(--al-accent-glow); }
+
+  .dot svg { display: none; }
+  .item.done .dot svg { display: block; }
+
+  .item-label {
+    font-size: 13.5px; font-weight: 300;
+    color: var(--text);
+    line-height: 1.45;
+    transition: color .22s;
+  }
+  .item.done .item-label {
+    text-decoration: line-through;
+    text-decoration-color: var(--text-faint);
+  }
+
+  /* ── Progress ────────────────────────────────── */
+  .prog-wrap { margin-top: 28px; }
+  .prog-row {
+    display: flex; justify-content: space-between; align-items: baseline;
+    margin-bottom: 10px;
+  }
+  .prog-txt {
+    font-size: 11px; font-weight: 300;
+    color: var(--text-dim);
+    letter-spacing: .01em;
+  }
+  .prog-num {
+    font-family: var(--font-sans);
+    font-size: 11px; font-weight: 500;
+    letter-spacing: .04em;
+  }
+  .prog-num.c-aulia { color: var(--a-text); }
+  .prog-num.c-alan  { color: var(--al-text); }
+
+  .track {
+    height: 2px;
+    background: var(--border-mid);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .fill {
+    height: 100%; border-radius: 99px;
+    transition: width .5s cubic-bezier(.4,0,.2,1);
+  }
+  .fill-aulia { background: linear-gradient(90deg, #8c2a45, var(--a-accent)); }
+  .fill-alan  { background: linear-gradient(90deg, #5234a0, var(--al-accent)); }
+
+  /* ── Reset button ────────────────────────────── */
+  .reset-row { display: flex; justify-content: flex-end; margin-top: 18px; }
+  .reset-btn {
+    font-family: var(--font-sans);
+    font-size: 11px; font-weight: 300;
+    letter-spacing: .04em;
+    color: var(--text-faint);
+    background: none; border: none;
+    cursor: pointer;
+    padding: 8px 0;
+    transition: color .2s;
+  }
+  .reset-btn:hover { color: var(--text-dim); }
+
+  /* ── Done banner ─────────────────────────────── */
+  .done-banner {
+    display: none; text-align: center;
+    padding: 22px 0 6px;
+  }
+  .done-banner.show { display: block; animation: fadeUp .35s ease; }
+  .done-banner p {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: 14px;
+    color: var(--text-faint);
+    letter-spacing: .02em;
+  }
+
+  /* ── Desktop comfort ─────────────────────────── */
+  @media (min-width: 600px) {
+    body { border-left: 1px solid var(--border); border-right: 1px solid var(--border); }
+    .header { padding-top: 48px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-row">
+      <div class="header-left">
+        <div class="greeting">checklist harian</div>
+        <div class="name" id="pg-name">Aulia</div>
+        <div class="date-str" id="date-str"></div>
+      </div>
+      <div class="switcher">
+        <div class="av av-a on" id="av-a" onclick="switchTo('aulia')">A</div>
+        <div class="av av-al"   id="av-al" onclick="switchTo('alan')">Al</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- Aulia page -->
+  <div class="page active" id="page-aulia">
+    <div class="spotlight spot-aulia">
+      <div class="spot-label">pesan hari ini</div>
+      <div class="spot-text">Sayangkuh, hari ini kerja yang fokus ya... bukan karena kamu harus, tapi karena kamu emang bisa. Kamu penting, dan kamu tetap sayangnya aku, aku bangga sama kamu 🤍</div>
+    </div>
+    <div class="sec-label">rutinitas harian</div>
+    <div class="checklist" id="list-aulia"></div>
+    <div class="done-banner" id="done-aulia"><p>Semuanya selesai hari ini ✦</p></div>
+    <div class="prog-wrap">
+      <div class="prog-row">
+        <span class="prog-txt" id="prog-aulia-txt">Progres hari ini</span>
+        <span class="prog-num c-aulia" id="prog-aulia-ct">0/5</span>
+      </div>
+      <div class="track"><div class="fill fill-aulia" id="bar-aulia" style="width:0%"></div></div>
+    </div>
+    <div class="reset-row"><button class="reset-btn" onclick="resetPage('aulia')">reset hari ini</button></div>
+  </div>
+
+  <!-- Alan page -->
+  <div class="page" id="page-alan">
+    <div class="spotlight spot-alan">
+      <div class="spot-label">pesan hari ini</div>
+      <textarea class="spot-text" id="spot-alan" rows="3" placeholder="Tulis pesanmu di sini..." oninput="saveSpot();autoResize(this)"></textarea>
+      <div class="spot-edit-hint">ketuk untuk mengedit</div>
+    </div>
+    <div class="sec-label">rutinitas harian</div>
+    <div class="checklist" id="list-alan"></div>
+    <div class="done-banner" id="done-alan"><p>Semuanya selesai hari ini ✦</p></div>
+    <div class="prog-wrap">
+      <div class="prog-row">
+        <span class="prog-txt" id="prog-alan-txt">Progres hari ini</span>
+        <span class="prog-num c-alan" id="prog-alan-ct">0/7</span>
+      </div>
+      <div class="track"><div class="fill fill-alan" id="bar-alan" style="width:0%"></div></div>
+    </div>
+    <div class="reset-row"><button class="reset-btn" onclick="resetPage('alan')">reset hari ini</button></div>
+  </div>
+
+</div>
+
+<script>
+const TASKS = {
+  aulia: [
+    'Absen masuk kerja',
+    'Absen pulang kerja',
+    'Makan nasi hari ini',
+    'Belajar laptop 1 jam',
+    'Belajar baca inggris 15 menit'
+  ],
+  alan: [
+    'Absen masuk kerja',
+    'Follow up 5 client sebelum jam 2',
+    'Makan nasi hari ini',
+    'Report harian',
+    'Absen pulang kerja',
+    'Belajar inggris 1 jam',
+    'Latih memori 30 menit'
+  ]
+};
+
+const NAMES = { aulia: 'Aulia', alan: 'Alan' };
+
+const todayKey = () => new Date().toISOString().split('T')[0];
+const loadState = u => { try { return JSON.parse(localStorage.getItem(`ck_${u}_${todayKey()}`)) || []; } catch { return []; } };
+const saveState = (u, c) => localStorage.setItem(`ck_${u}_${todayKey()}`, JSON.stringify(c));
+const loadSpot = () => localStorage.getItem('spot_alan') || '';
+
+function saveSpot() { localStorage.setItem('spot_alan', document.getElementById('spot-alan').value); }
+
+function autoResize(el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; }
+
+function renderList(u) {
+  const tasks = TASKS[u];
+  const checked = loadState(u);
+  const container = document.getElementById(`list-${u}`);
+  container.innerHTML = '';
+
+  tasks.forEach((t, i) => {
+    const done = checked.includes(i);
+    const div = document.createElement('div');
+    div.className = `item ${u === 'aulia' ? 'a' : 'al'}-item${done ? ' done' : ''}`;
+    div.innerHTML = `
+      <div class="dot">
+        <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+          <polyline points="1.5,5 4,7.5 8.5,2.5" stroke="white" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <span class="item-label">${t}</span>`;
+    div.onclick = () => toggle(u, i);
+    container.appendChild(div);
+  });
+
+  updateProg(u, checked.length, tasks.length);
+}
+
+function toggle(u, i) {
+  let c = loadState(u);
+  c.includes(i) ? (c = c.filter(x => x !== i)) : c.push(i);
+  saveState(u, c);
+  renderList(u);
+}
+
+function updateProg(u, done, total) {
+  const pct = total ? Math.round(done / total * 100) : 0;
+  document.getElementById(`bar-${u}`).style.width = pct + '%';
+  document.getElementById(`prog-${u}-ct`).textContent = `${done}/${total}`;
+  document.getElementById(`prog-${u}-txt`).textContent = pct === 100 ? 'Semua selesai' : 'Progres hari ini';
+  document.getElementById(`done-${u}`).classList.toggle('show', pct === 100);
+}
+
+function resetPage(u) {
+  localStorage.removeItem(`ck_${u}_${todayKey()}`);
+  renderList(u);
+}
+
+function switchTo(u) {
+  document.getElementById('page-aulia').classList.toggle('active', u === 'aulia');
+  document.getElementById('page-alan').classList.toggle('active', u === 'alan');
+  document.getElementById('av-a').classList.toggle('on', u === 'aulia');
+  document.getElementById('av-al').classList.toggle('on', u === 'alan');
+  document.getElementById('pg-name').textContent = NAMES[u];
+}
+
+/* Init */
+const d = new Date();
+document.getElementById('date-str').textContent =
+  d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' });
+
+renderList('aulia');
+renderList('alan');
+
+const ta = document.getElementById('spot-alan');
+ta.value = loadSpot();
+autoResize(ta);
+</script>
+</body>
+</html>
